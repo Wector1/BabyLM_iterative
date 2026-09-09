@@ -1,0 +1,65 @@
+logging:
+  level: "info"
+
+seed: 42
+
+model:
+  name: "modern_bert"
+  compile: True
+  config:
+    max_position_embeddings: 256
+    force_full_attention: True
+    num_hidden_layers: 24
+  repetition_config:
+    factor: 1
+
+training_args:
+  num_train_epochs: 10
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  lr_scheduler_type: "cosine"
+  warmup_steps: 500
+  per_device_train_batch_size: 64
+  per_device_eval_batch_size: 64
+  metric_for_best_model: "eval_loss"
+  greater_is_better: False
+  save_total_limit: 2
+  load_best_model_at_end: True
+  logging_steps: 100
+  bf16: False
+  ddp_find_unused_parameters: True
+  dataloader_num_workers: 2
+  dataloader_persistent_workers: True
+  custom_code_file: "auto_classes_imports/modern_bert.py"
+
+tokenizer:
+  name: "answerdotai/ModernBERT-base"
+  max_position_embeddings: 256
+
+dataset:
+  name: "BabyLM"
+  config:
+    random_chunk: False
+    always_load_from_file: False
+    seq_length: 256
+  train:
+    path: "data/babylm_10M/"
+    config:
+      glob: "*.txt"
+  eval:
+    path: "data/babylm_dev/"
+    config:
+      glob: "*.dev"
+
+data_collator:
+  mlm: True
+  mlm_probability: 0.4
+
+defaults:
+  - _self_
+  - override hydra/job_logging: none
+  - override hydra/hydra_logging: none
+
+hydra:
+  run:
+    dir: ${oc.env:HYDRA_OUTPUT_DIR,./outputs/${now:%Y-%m-%d_%H-%M-%S}_${oc.env:SLURM_JOB_ID,${oc.env:UNIQUE_ID}}}
